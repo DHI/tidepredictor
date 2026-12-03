@@ -100,5 +100,6 @@ class LevelPredictor:
 
         coef.aux["frq"] = freqs
         coef.aux["lind"] = np.array([unames.tolist().index(n) for n in names])
+        coef.aux["lat"] = float(lat)
 
         return coef
