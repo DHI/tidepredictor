@@ -75,12 +75,14 @@ class Coef:
                     ]
                 ),
                 "lind": np.array([47, 20, 124, 95, 68, 119, 81, 105, 98]),
+                # Placeholder only: the predictors set the station latitude,
+                # which utide uses for the satellite part of the nodal corrections.
                 "lat": 42.0,
                 "opt": {
                     "twodim": False,
                     "nodiagn": True,
-                    "nodsatlint": 0,
-                    "nodsatnone": True,
+                    "nodsatlint": False,
+                    "nodsatnone": False,
                     "gwchlint": False,
                     "gwchnone": False,
                     "notrend": True,
