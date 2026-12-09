@@ -2013,15 +2013,6 @@ wheels = [
 ]
 
 [[package]]
-name = "setuptools"
-version = "75.8.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/92/ec/089608b791d210aec4e7f97488e67ab0d33add3efccb83a056cbafe3a2a6/setuptools-75.8.0.tar.gz", hash = "sha256:c5afc8f407c626b8313a86e10311dd3f661c6cd9c09d4bf8c15c0e11f9f2b0e6", size = 1343222, upload-time = "2025-01-08T18:28:23.98Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/69/8a/b9dc7678803429e4a3bc9ba462fa3dd9066824d3c607490235c6a796be5a/setuptools-75.8.0-py3-none-any.whl", hash = "sha256:e3982f444617239225d675215d51f6ba05f845d4eec313da4418fdbb56fb27e3", size = 1228782, upload-time = "2025-01-08T18:28:20.912Z" },
-]
-
-[[package]]
 name = "shellingham"
 version = "1.5.4"
 source = { registry = "https://pypi.org/simple" }
@@ -2139,7 +2130,6 @@ dependencies = [
     { name = "numpy" },
     { name = "polars" },
     { name = "pyfes" },
-    { name = "setuptools" },
     { name = "toml" },
     { name = "typer" },
     { name = "utide" },
@@ -2179,10 +2169,9 @@ requires-dist = [
     { name = "numpy", specifier = ">=2.2.1" },
     { name = "polars", specifier = ">=1.17.1" },
     { name = "pyfes", specifier = "==2026.5.2" },
-    { name = "setuptools" },
     { name = "toml", specifier = ">=0.10.2" },
     { name = "typer", specifier = ">=0.15.1" },
-    { name = "utide", specifier = "==0.3.0" },
+    { name = "utide", specifier = "==0.4.0" },
     { name = "xarray", specifier = "==2024.11.0" },
 ]
 
@@ -2353,15 +2342,15 @@ wheels = [
 
 [[package]]
 name = "utide"
-version = "0.3.0"
+version = "0.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
     { name = "scipy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/97/5b/1eda5ddab2201207fbf4ed8798750d0e96dc1f5b4ddfde979cb4e18ed49f/UTide-0.3.0.tar.gz", hash = "sha256:911a41fd8c838ae8d6a0b09e2570e8d849c10b4fc7a078da2810d9d1a9d22429", size = 75193, upload-time = "2022-04-27T14:49:00.631Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0c/4c/9ae7928fa16818363e1f25d720c1699a2310c6d0dc2862e653e86d238969/utide-0.4.0.tar.gz", hash = "sha256:5293fc10d52b37ff8092a2b99c20dbdd84b6a3e30dc8c013e28610491882ce55", size = 74946, upload-time = "2026-09-03T12:39:44.064Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9f/78/f749dfea1362e46b593245cc6cb1536070f4e0a4627c147fd9a9509c6c21/UTide-0.3.0-py3-none-any.whl", hash = "sha256:99f730b730a286501143561916c7c619ce4ca664bfc95ee9660ca7a5698d0ef3", size = 75227, upload-time = "2022-04-27T14:48:57.381Z" },
+    { url = "https://files.pythonhosted.org/packages/22/8e/59d4a03b5f647a00604d08e68c6d89ac7551228cc23fa7a80ee5adfedc15/utide-0.4.0-py3-none-any.whl", hash = "sha256:537949945f4ea54a0409f1de19b8af55d5105c2bbdb08b0d879f6dcdb82b1517", size = 75232, upload-time = "2026-09-03T12:39:42.365Z" },
 ]
 
 [[package]]

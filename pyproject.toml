@@ -16,10 +16,9 @@ dependencies = [
     "netcdf4>=1.7.2",
     "polars>=1.17.1",
     "pyfes==2026.5.2",
-    "setuptools", # used by utide
     "typer>=0.15.1",
     "toml>=0.10.2",
-    "utide==0.3.0",
+    "utide==0.4.0",
     "xarray==2024.11.0",
 ]
 
