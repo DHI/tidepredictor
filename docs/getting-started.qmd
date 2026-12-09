@@ -59,6 +59,10 @@ Predictions from `FES2014` constituents are made with [pyfes](https://github.com
 
 The engine can be chosen with the `engine` keyword argument of `LevelPredictor` and `CurrentPredictor`. For example, `engine="utide"` reproduces FES2014 predictions made with tidepredictor 0.3.0 (UTide skips Mtm, which it does not know).
 
+### Positions
+
+A prediction uses the constituents at the grid node nearest to the requested position; there is no interpolation between nodes. Longitude can be given as −180 to 180 or 0 to 360: it is wrapped around the globe, so a point just west of Greenwich uses the node at 0°. If the nearest node is land in the model (no data in FES2014, zero in DTU14), the prediction stops with an error that names the nearest node with data and its distance, rather than returning an empty or flat series. Near coasts FES2014 also holds extrapolated values over land, which cannot be told apart from sea values, so check that the position is at sea.
+
 ### Python library
 
 ```{python}
