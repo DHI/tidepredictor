@@ -4,7 +4,8 @@
 
 ## Dependencies
 
-* [Utide](https://github.com/wesleybowman/UTide)
+* [pyfes](https://github.com/CNES/aviso-fes): predictions from FES constituents
+* [Utide](https://github.com/wesleybowman/UTide): predictions from DTU14 constituents
 
 Predict the tides for a given location.
 

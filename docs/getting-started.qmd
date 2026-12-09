@@ -53,6 +53,12 @@ Global bathymetry file from GEBCO [GEBCO_2025 Grid (sub-ice topo/bathy)] can be 
 
 `tidepredictor` can be used both as a command-line application and as a Python library. The package currently supports two tidal models: `DTU14` and `FES2014`. The desired model can be selected using the `model_name` keyword argument, with `FES2014` set as the default option.
 
+### Prediction engines
+
+Predictions from `FES2014` constituents are made with [pyfes](https://github.com/CNES/aviso-fes), the software of the FES producer (AVISO/CNES). FES phases are defined against its astronomical arguments and nodal corrections, and it adds what the atlas leaves out: minor constituents inferred from the major ones, and for water levels the long-period equilibrium tide. Predictions from `DTU14` constituents are made with [UTide](https://github.com/wesleybowman/UTide).
+
+The engine can be chosen with the `engine` keyword argument of `LevelPredictor` and `CurrentPredictor`. For example, `engine="utide"` reproduces FES2014 predictions made with tidepredictor 0.3.0 (UTide skips Mtm, which it does not know).
+
 ### Python library
 
 ```{python}
