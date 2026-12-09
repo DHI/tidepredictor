@@ -4,7 +4,7 @@ Data handling.
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Iterable, Protocol
 
 import xarray as xr
 
@@ -51,12 +51,30 @@ def _add_constituent(name: str, freq_rad_per_sec: float) -> dict:
     return const
 
 
-# Add MSQM
-freq_cycles_per_year = 51.472
-seconds_per_year = 365.25 * 24 * 3600
-freq_rad_per_sec = freq_cycles_per_year * 2 * np.pi / seconds_per_year
+# MSqm is in the FES2014 atlas but not in utide's constituent table, which the
+# utide engine needs it in
 
-ut_constants = _add_constituent("MSQM", freq_rad_per_sec)
+_MSQM_FREQ = 51.472 * 2 * np.pi / (365.25 * 24 * 3600)
+
+
+def utide_constants(names: Iterable[str]) -> dict:
+    """utide's constituent table, with MSQM added if `names` include it.
+
+    Parameters
+    ----------
+    names : Iterable[str]
+        The constituents about to be predicted with utide.
+
+    Returns
+    -------
+    dict
+        utide's (global) constituent table.
+    """
+    table = utide.ut_constants
+    if "MSQM" in {n.upper() for n in names} and "MSQM" not in table["const"]["name"]:
+        _add_constituent("MSQM", _MSQM_FREQ)
+    return table
+
 
 FES2014_CONSTITUENTS = [
     "2n2",

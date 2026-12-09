@@ -15,7 +15,7 @@ with warnings.catch_warnings():
     warnings.filterwarnings("ignore", category=RuntimeWarning)
     warnings.filterwarnings("ignore", category=UserWarning)
     from utide import reconstruct
-from ..data import ut_constants
+from ..data import utide_constants
 from .engine import predict_pyfes, resolve_engine
 
 
@@ -104,12 +104,14 @@ class LevelPredictor:
     def _coef(self, lon: float, lat: float) -> Coef:
         coef = Coef.template()
 
+        cons = self._constituent_repo.get_level_constituents(lon=lon, lat=lat)
+
+        ut_constants = utide_constants(cons)
         unames = ut_constants["const"]["name"]
         ufreqs = ut_constants["const"]["freq"]
 
         freq_map = {n.upper(): float(f) for n, f in zip(unames, ufreqs)}
 
-        cons = self._constituent_repo.get_level_constituents(lon=lon, lat=lat)
         # skip constituents utide does not know (e.g. Mtm in FES atlases)
         cons = {k: v for k, v in cons.items() if k.upper() in freq_map}
         coef.A = np.array([v.amplitude for v in cons.values()])
