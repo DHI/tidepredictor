@@ -78,7 +78,7 @@ FES2014_CONSTITUENTS = [
     "ms4",
     "msf",
     "msqm",
-    # "mtm", # Not included in UTide
+    "mtm",  # Not in UTide: used by the pyfes engine, skipped by the utide engine
     "mu2",
     "n2",
     "n4",
@@ -184,6 +184,20 @@ class CurrentConstituent:
     major_axis: float
     minor_axis: float
     inclination: float
+
+
+@dataclass
+class UVConstituent:
+    """
+    Represents a tidal current constituent as separate eastward (u) and
+    northward (v) amplitudes and phases, as stored in FES atlases.
+    """
+
+    name: str
+    u_amplitude: float
+    u_phase: float
+    v_amplitude: float
+    v_phase: float
 
 
 class ConstituentReaderProtocol(Protocol):
@@ -353,6 +367,45 @@ class ConstituentReaderFES:
             The constituents.
         """
         constituents = {}
+        for name, uv in self.get_uv_constituents(lat=lat, lon=lon).items():
+            Ug_rad = np.deg2rad(uv.u_phase)
+            Vg_rad = np.deg2rad(uv.v_phase)
+
+            # Convert amplitude and phase into cosine and sine coefficients
+            Xu = uv.u_amplitude * np.cos(Ug_rad)
+            Yu = uv.u_amplitude * np.sin(Ug_rad)
+            Xv = uv.v_amplitude * np.cos(Vg_rad)
+            Yv = uv.v_amplitude * np.sin(Vg_rad)
+
+            major_axis, minor_axis, inclination, phase = ut_cs2cep(Xu, Yu, Xv, Yv)
+
+            constituents[name] = CurrentConstituent(
+                name=name,
+                phase=phase,
+                major_axis=major_axis,
+                minor_axis=minor_axis,
+                inclination=inclination,
+            )
+        return constituents
+
+    def get_uv_constituents(
+        self, *, lat: float, lon: float
+    ) -> dict[str, UVConstituent]:
+        """Reads the eastward and northward current constituents at the nearest node.
+
+        Parameters
+        ----------
+        lat : float
+            The latitude.
+        lon : float
+            The longitude.
+
+        Returns
+        -------
+        dict[str, UVConstituent]
+            The constituents, amplitudes in m/s and phases in degrees.
+        """
+        constituents = {}
         for cons in FES2014_CONSTITUENTS:
             file_path_u = self.file_path / "eastward_velocity" / f"{cons}.nc"
             file_path_v = self.file_path / "northward_velocity" / f"{cons}.nc"
@@ -379,25 +432,13 @@ class ConstituentReaderFES:
                 if not (np.isfinite(Va) and np.isfinite(Vg)):
                     raise _no_data_error(node, lon, lat, "FES2014")
 
-            Ug_rad = np.deg2rad(Ug)
-            Vg_rad = np.deg2rad(Vg)
-
-            # Convert amplitude and phase into cosine and sine coefficients
-            Xu = Ua * np.cos(Ug_rad)
-            Yu = Ua * np.sin(Ug_rad)
-            Xv = Va * np.cos(Vg_rad)
-            Yv = Va * np.sin(Vg_rad)
-
-            major_axis, minor_axis, inclination, phase = ut_cs2cep(Xu, Yu, Xv, Yv)
-
-            constituent = CurrentConstituent(
+            constituents[name] = UVConstituent(
                 name=name,
-                phase=phase,
-                major_axis=major_axis,
-                minor_axis=minor_axis,
-                inclination=inclination,
+                u_amplitude=float(Ua),
+                u_phase=float(Ug),
+                v_amplitude=float(Va),
+                v_phase=float(Vg),
             )
-            constituents[name] = constituent
         return constituents
 
 
@@ -421,7 +462,12 @@ class FES2014ConstituentRepository:
     """
     A repository of tidal constituents for FES2014 model.
     FES2014 stores constituents in a directory with multiple files.
+
+    Predictions from this repository use pyfes, the FES producer's engine,
+    by default (see `LevelPredictor` and `CurrentPredictor`).
     """
+
+    default_engine = "pyfes"
 
     def __init__(self, data_dir: Path) -> None:
         """
@@ -480,12 +526,34 @@ class FES2014ConstituentRepository:
         """
         return self._reader.get_current_constituents(lat=lat, lon=lon)
 
+    def get_current_uv_constituents(
+        self, lon: float, lat: float
+    ) -> dict[str, UVConstituent]:
+        """
+        Get the eastward and northward current constituents for a given location.
+
+        Parameters
+        ----------
+        lon : float
+            The longitude.
+        lat : float
+            The latitude.
+
+        Returns
+        -------
+        dict[str, UVConstituent]
+            The constituents, amplitudes in m/s and phases in degrees.
+        """
+        return self._reader.get_uv_constituents(lat=lat, lon=lon)
+
 
 class DTU14ConstituentRepository:
     """
     A repository of tidal constituents for DTU14 model.
     DTU14 stores all constituents in a single file.
     """
+
+    default_engine = "utide"
 
     def __init__(self, data_file: Path) -> None:
         """
