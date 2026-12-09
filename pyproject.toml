@@ -10,15 +10,15 @@ exclude = ["notebooks", "tests", "images"]
 
 [project]
 name = "tidepredictor"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
     "numpy>=2.2.1",
     "netcdf4>=1.7.2",
     "polars>=1.17.1",
-    "setuptools", # used by utide
+    "pyfes==2026.5.2",
     "typer>=0.15.1",
     "toml>=0.10.2",
-    "utide==0.3.0",
+    "utide==0.4.0",
     "xarray==2024.11.0",
 ]
 
