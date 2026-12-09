@@ -15,9 +15,9 @@ from .coef import Coef
 with warnings.catch_warnings():
     warnings.filterwarnings("ignore", category=RuntimeWarning)
     warnings.filterwarnings("ignore", category=UserWarning)
-    from utide import reconstruct, ut_constants
+    from utide import reconstruct
 
-from ..data import ut_constants
+from ..data import utide_constants
 from .engine import predict_pyfes, resolve_engine
 
 
@@ -201,6 +201,7 @@ class CurrentPredictor:
         coef = Coef.template()
 
         ccons = self._constituent_repo.get_current_constituents(lon=lon, lat=lat)
+        ut_constants = utide_constants(ccons)
         # skip constituents utide does not know (e.g. Mtm in FES atlases)
         known = set(ut_constants["const"]["name"])
         ccons = {k: v for k, v in ccons.items() if k in known}
