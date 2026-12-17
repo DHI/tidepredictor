@@ -4,7 +4,7 @@ Data handling.
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Protocol
 
 import xarray as xr
 
@@ -96,9 +96,6 @@ FES2014_CONSTITUENTS = [
 ]
 
 
-EARTH_RADIUS_KM = 6371.0
-
-
 @dataclass(frozen=True)
 class GridNode:
     """The grid node a prediction reads: its indices and coordinates."""
@@ -151,71 +148,17 @@ def nearest_node(ds: xr.Dataset, lon: float, lat: float) -> GridNode:
     return GridNode(ilon=ilon, ilat=ilat, lon=float(lons[ilon]), lat=float(lats[ilat]))
 
 
-def _distance_km(lon1: Any, lat1: Any, lon2: Any, lat2: Any) -> Any:
-    """Great-circle distance in km (haversine)."""
-    lon1, lat1, lon2, lat2 = map(np.radians, (lon1, lat1, lon2, lat2))
-    a = (
-        np.sin((lat2 - lat1) / 2) ** 2
-        + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2
-    )
-    return 2 * EARTH_RADIUS_KM * np.arcsin(np.sqrt(a))
+def _same_convention(grid_lon: float, lon: float) -> float:
+    """A grid longitude expressed in the convention of the requested `lon`."""
+    return lon + (grid_lon - lon + 180.0) % 360.0 - 180.0
 
 
-def _same_convention(grid_lon: Any, lon: float) -> Any:
-    """Grid longitude(s) expressed in the convention of the requested `lon`."""
-    return lon + (np.asarray(grid_lon) - lon + 180.0) % 360.0 - 180.0
-
-
-def _no_data_error(
-    field: xr.DataArray,
-    node: GridNode,
-    lon: float,
-    lat: float,
-    model: str,
-    zero_is_land: bool = False,
-) -> ValueError:
-    """The error for a point whose nearest node holds no data (land in the model).
-
-    The message names the node and, if there is one within a search window,
-    the nearest node that does hold data, with its distance from the point.
-
-    Parameters
-    ----------
-    field : xr.DataArray
-        One constituent's amplitude on the grid (dimensions lat and lon).
-    node : GridNode
-        The nearest node, which holds no data.
-    lon, lat : float
-        The requested point.
-    model : str
-        The model name, for the message.
-    zero_is_land : bool
-        Whether the model stores land as 0.0 rather than NaN (DTU14).
-    """
-    nlon, nlat = field.sizes["lon"], field.sizes["lat"]
-    lons = np.asarray(field.lon.values, dtype=float)
-    step = float(np.median(np.abs(np.diff(lons)))) if nlon > 1 else 0.0
-    periodic = lons.max() - lons.min() + step >= 360.0 - 1e-6
-    msg = (
+def _no_data_error(node: GridNode, lon: float, lat: float, model: str) -> ValueError:
+    """The error for a point whose nearest node holds no data (land in the model)."""
+    return ValueError(
         f"No {model} data at the grid node nearest to (lon {lon}, lat {lat}), "
         f"at (lon {_same_convention(node.lon, lon):.4f}, lat {node.lat:.4f}): "
-        "it is land in the model."
-    )
-    half = 32  # cells searched around the node, in each direction
-    ilat = np.arange(max(node.ilat - half, 0), min(node.ilat + half + 1, nlat))
-    ilon = np.arange(node.ilon - half, node.ilon + half + 1)
-    ilon = ilon % nlon if periodic else ilon[(ilon >= 0) & (ilon < nlon)]
-    window = field.isel(lat=ilat, lon=ilon).transpose("lat", "lon")
-    values = np.asarray(window.values, dtype=float)
-    valid = np.isfinite(values) & ((values != 0) if zero_is_land else True)
-    if not valid.any():
-        return ValueError(msg + f" No node within {half} cells holds data.")
-    glon, glat = np.meshgrid(window.lon.values, window.lat.values)
-    dist = np.where(valid, _distance_km(lon, lat, glon, glat), np.inf)
-    k = np.unravel_index(np.argmin(dist), dist.shape)
-    return ValueError(
-        msg + f" The nearest node with data is {dist[k]:.1f} km away, "
-        f"at (lon {_same_convention(glon[k], lon):.4f}, lat {glat[k]:.4f})."
+        "it is land in the model. Move the point to a sea node."
     )
 
 
@@ -284,14 +227,7 @@ class ConstituentReaderDTU14:
             df = ds.isel(lon=node.ilon, lat=node.ilat).to_dataframe()
             # DTU14 stores land as 0.0 (amplitude, phase and depth)
             if not np.all(np.isfinite(df["amplitude"])) or np.all(df["amplitude"] == 0):
-                raise _no_data_error(
-                    ds["amplitude"].isel(cons=0),
-                    node,
-                    lon,
-                    lat,
-                    "DTU14",
-                    zero_is_land=True,
-                )
+                raise _no_data_error(node, lon, lat, "DTU14")
 
             constituents = {}
             for name, amplitude, phase in zip(
@@ -327,14 +263,7 @@ class ConstituentReaderDTU14:
             if not np.all(np.isfinite(df["major_axis"])) or np.all(
                 df["major_axis"] == 0
             ):
-                raise _no_data_error(
-                    ds["major_axis"].isel(cons=0),
-                    node,
-                    lon,
-                    lat,
-                    "DTU14",
-                    zero_is_land=True,
-                )
+                raise _no_data_error(node, lon, lat, "DTU14")
 
             constituents = {}
             for name, phase, major_axis, minor_axis, inclination in zip(
@@ -354,8 +283,6 @@ class ConstituentReaderDTU14:
                 constituents[name] = constituent
 
         return constituents
-        if lat < ds.lat.min() or lat > ds.lat.max():
-            raise ValueError(f"Latitude {lat} is outside the data domain")
 
 
 class ConstituentReaderFES:
@@ -398,7 +325,7 @@ class ConstituentReaderFES:
                 amplitude = float(ds["amplitude"].isel(lon=node.ilon, lat=node.ilat))
                 phase = float(ds["phase"].isel(lon=node.ilon, lat=node.ilat))
                 if not (np.isfinite(amplitude) and np.isfinite(phase)):
-                    raise _no_data_error(ds["amplitude"], node, lon, lat, "FES2014")
+                    raise _no_data_error(node, lon, lat, "FES2014")
 
             constituents[name] = LevelConstituent(
                 name=name,
@@ -442,7 +369,7 @@ class ConstituentReaderFES:
                 )  # cm/s -> m/s
                 Ug = float(ds_u["Ug"].isel(lon=node.ilon, lat=node.ilat))
                 if not (np.isfinite(Ua) and np.isfinite(Ug)):
-                    raise _no_data_error(ds_u["Ua"], node, lon, lat, "FES2014")
+                    raise _no_data_error(node, lon, lat, "FES2014")
             with xr.open_dataset(file_path_v) as ds_v:
                 node = nearest_node(ds_v, lon, lat)
                 Va = (
@@ -450,7 +377,7 @@ class ConstituentReaderFES:
                 )  # cm/s -> m/s
                 Vg = float(ds_v["Vg"].isel(lon=node.ilon, lat=node.ilat))
                 if not (np.isfinite(Va) and np.isfinite(Vg)):
-                    raise _no_data_error(ds_v["Va"], node, lon, lat, "FES2014")
+                    raise _no_data_error(node, lon, lat, "FES2014")
 
             Ug_rad = np.deg2rad(Ug)
             Vg_rad = np.deg2rad(Vg)
@@ -472,8 +399,6 @@ class ConstituentReaderFES:
             )
             constituents[name] = constituent
         return constituents
-        if lat < ds.lat.min() or lat > ds.lat.max():
-            raise ValueError(f"Latitude {lat} is outside the data domain")
 
 
 class ConstituentRepository(Protocol):
