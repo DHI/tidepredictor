@@ -74,26 +74,30 @@ def main(
     prediction_start: datetime = start or midnight
     prediction_end: datetime = end or (prediction_start + timedelta(days=1))
 
-    match type:
-        case PredictionType.level:
-            predictor = LevelPredictor(constituent_repo=repo)
-            df = predictor.predict(
-                lon=lon,
-                lat=lat,
-                start=prediction_start,
-                end=prediction_end,
-                interval=timedelta(minutes=interval),
-            )
-        # TODO move this to a separate command (current has more options, alpha, depth, output levels)
-        case PredictionType.current:
-            cpredictor = CurrentPredictor(constituent_repo=repo, alpha=alpha)
-            df = cpredictor.predict_depth_averaged(
-                lon=lon,
-                lat=lat,
-                start=prediction_start,
-                end=prediction_end,
-                interval=timedelta(minutes=interval),
-            )
+    try:
+        match type:
+            case PredictionType.level:
+                predictor = LevelPredictor(constituent_repo=repo)
+                df = predictor.predict(
+                    lon=lon,
+                    lat=lat,
+                    start=prediction_start,
+                    end=prediction_end,
+                    interval=timedelta(minutes=interval),
+                )
+            # TODO move this to a separate command (current has more options, alpha, depth, output levels)
+            case PredictionType.current:
+                cpredictor = CurrentPredictor(constituent_repo=repo, alpha=alpha)
+                df = cpredictor.predict_depth_averaged(
+                    lon=lon,
+                    lat=lat,
+                    start=prediction_start,
+                    end=prediction_end,
+                    interval=timedelta(minutes=interval),
+                )
+    except ValueError as err:  # e.g. a land point or a point outside the grid
+        typer.echo(f"Error: {err}", err=True)
+        raise typer.Exit(code=1) from err
 
     # use iso8601 format for datetime and make sure it uses UTC
     DATE_FORMAT = "%Y-%m-%dT%H:%M:%SZ"

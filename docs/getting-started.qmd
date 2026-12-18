@@ -53,6 +53,10 @@ Global bathymetry file from GEBCO [GEBCO_2025 Grid (sub-ice topo/bathy)] can be 
 
 `tidepredictor` can be used both as a command-line application and as a Python library. The package currently supports two tidal models: `DTU14` and `FES2014`. The desired model can be selected using the `model_name` keyword argument, with `FES2014` set as the default option.
 
+### Positions
+
+A prediction uses the constituents at the grid node nearest to the requested position; there is no interpolation between nodes. Longitude can be given as −180 to 180 or 0 to 360: it is wrapped around the globe, so a point just west of Greenwich uses the node at 0°. If the nearest node is land in the model (no data in FES2014, zero in DTU14), the prediction stops with an error that names that node, rather than returning an empty or flat series. Near coasts FES2014 also holds extrapolated values over land, which cannot be told apart from sea values, so check that the position is at sea.
+
 ### Python library
 
 ```{python}
