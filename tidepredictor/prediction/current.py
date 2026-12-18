@@ -15,9 +15,10 @@ from .coef import Coef
 with warnings.catch_warnings():
     warnings.filterwarnings("ignore", category=RuntimeWarning)
     warnings.filterwarnings("ignore", category=UserWarning)
-    from utide import reconstruct, ut_constants
+    from utide import reconstruct
 
-from ..data import ut_constants
+from ..data import utide_constants
+from .engine import predict_pyfes, resolve_engine
 
 
 class CurrentPredictor:
@@ -29,14 +30,30 @@ class CurrentPredictor:
         Current constituent repository.
     alpha:
         Current profile power exponent.
+    engine:
+        Prediction engine, "pyfes" or "utide". Default: the repository's
+        default, which is pyfes for FES2014 and utide for DTU14 (and for
+        repositories without one). pyfes needs a repository that provides
+        eastward and northward constituents (`get_current_uv_constituents`).
 
     """
 
     def __init__(
-        self, constituent_repo: ConstituentRepository, alpha: float = 1.0 / 7
+        self,
+        constituent_repo: ConstituentRepository,
+        alpha: float = 1.0 / 7,
+        engine: str | None = None,
     ) -> None:
         self._constituent_repo = constituent_repo
         self._alpha = alpha
+        self._engine = resolve_engine(engine, constituent_repo)
+        if self._engine == "pyfes" and not hasattr(
+            constituent_repo, "get_current_uv_constituents"
+        ):
+            raise ValueError(
+                "The pyfes engine needs eastward and northward current constituents "
+                "(get_current_uv_constituents), which this repository does not provide."
+            )
 
     def predict_profile(
         self,
@@ -110,7 +127,7 @@ class CurrentPredictor:
         end: datetime,
         interval: timedelta = timedelta(hours=1),
     ) -> pl.DataFrame:
-        """Predict tide levels or currents using utide.
+        """Predict depth-averaged tidal currents.
 
         Parameters
         ----------
@@ -128,11 +145,18 @@ class CurrentPredictor:
         Returns
         -------
         pl.DataFrame
-            The predicted tide levels or currents.
+            The predicted eastward (u) and northward (v) currents in m/s.
 
         Notes
         -----
-        The workhorse of this functions the `reconstruct` function from [`UTide`](https://github.com/wesleybowman/UTide)
+        With the pyfes engine, u and v are predicted separately by
+        [pyfes](https://github.com/CNES/aviso-fes), the FES producer's software,
+        with FES nodal corrections and astronomical arguments and inference of
+        minor constituents (no long-period equilibrium tide, which applies to
+        water levels only).
+        With the utide engine, the workhorse is the `reconstruct` function from
+        [`UTide`](https://github.com/wesleybowman/UTide); constituents that utide
+        does not know (e.g. Mtm) are skipped.
         """
 
         df = pl.DataFrame().with_columns(
@@ -141,28 +165,46 @@ class CurrentPredictor:
                 "time"
             ),
         )
-        # TODO do we need this?
-        t = pd.date_range(start=start, end=end, freq=interval)
+        if self._engine == "pyfes":
+            cons = self._constituent_repo.get_current_uv_constituents(  # type: ignore[attr-defined]
+                lon=lon, lat=lat
+            )
+            time = df["time"].to_numpy()
+            u = predict_pyfes(
+                {n: (c.u_amplitude, c.u_phase) for n, c in cons.items()},
+                time,
+                lat,
+                long_period_equilibrium=False,
+            )
+            v = predict_pyfes(
+                {n: (c.v_amplitude, c.v_phase) for n, c in cons.items()},
+                time,
+                lat,
+                long_period_equilibrium=False,
+            )
+        else:
+            # TODO do we need this?
+            t = pd.date_range(start=start, end=end, freq=interval)
 
-        coef = self._coef(
-            lon=lon,
-            lat=lat,
-        )
-        coefd = asdict(coef)
-        coefd["aux"]["opt"]["twodim"] = True
-        uv = reconstruct(t, coefd, verbose=False)
+            coef = self._coef(
+                lon=lon,
+                lat=lat,
+            )
+            coefd = asdict(coef)
+            coefd["aux"]["opt"]["twodim"] = True
+            uv = reconstruct(t, coefd, verbose=False)
+            u, v = uv["u"], uv["v"]
 
-        df = df.with_columns(
-            pl.Series("u", uv["u"]).alias("u"),
-            pl.Series("v", uv["v"]).alias("v"),
-        )
-
-        return df
+        return df.with_columns(pl.Series("u", u), pl.Series("v", v))
 
     def _coef(self, lon: float, lat: float) -> Coef:
         coef = Coef.template()
 
         ccons = self._constituent_repo.get_current_constituents(lon=lon, lat=lat)
+        ut_constants = utide_constants(ccons)
+        # skip constituents utide does not know (e.g. Mtm in FES atlases)
+        known = set(ut_constants["const"]["name"])
+        ccons = {k: v for k, v in ccons.items() if k in known}
         coef.Lsmaj = np.array([v.major_axis for v in ccons.values()])
         coef.Lsmin = np.array([v.minor_axis for v in ccons.values()])
         coef.theta = np.array([v.inclination for v in ccons.values()])
