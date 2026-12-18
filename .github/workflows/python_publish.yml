@@ -1,7 +1,3 @@
-# Builds the wheel and sdist, checks that the wheel installs with plain pip
-# (as users install it) and runs, and archives the files for a GitHub release.
-# Run it by hand from the Actions tab.
-
 name: Publish Python Package
 
 on:
@@ -29,9 +25,6 @@ jobs:
       - name: Build package
         run: python -m build
 
-      # Install the built wheel the way users do: plain pip, no lock file,
-      # dependencies resolved from PyPI. A dependency that only ships source
-      # (and would need a compiler to install) fails here.
       - name: Check that the wheel installs and runs
         run: |
           python -m venv /tmp/check

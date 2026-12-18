@@ -15,7 +15,7 @@ dependencies = [
     "numpy>=2.2.1",
     "netcdf4>=1.7.2",
     "polars>=1.17.1",
-    "pyfes>=2026.5.2,<2026.10",  # 2026.10.0 ships no wheels: it needs a C++ toolchain and Boost to install
+    "pyfes>=2026.5.2,<2026.10",
     "typer>=0.15.1",
     "toml>=0.10.2",
     "utide==0.4.0",
