@@ -54,5 +54,5 @@ Accuracy against tide gauges does not decide between the engines, so the choice 
 ## Consequences
 
 - From 0.3.0 to 0.4.0, FES2014 levels change by 1–4 cm RMS at semidiurnal sites and up to 21 cm and 13 min at diurnal sites. Currents change too; they are not quantified here. The 0.4.0 release notes state the size of the change and how to keep 0.3.0 results (`engine="utide"`).
-- New dependency: pyfes `>=2026.5.2,<2027`. In 2026.5.2, predicting from constituents works only with spline inference, which is the one we use.
+- New dependency: pyfes `>=2026.5.2,<2026.10`. pyfes 2026.10.0 is published as source only, and building it needs a C++ toolchain and Boost, so it is excluded until it ships wheels. In 2026.5.2, predicting from constituents works only with spline inference, which is the one we use.
 - Two engines to test and document.

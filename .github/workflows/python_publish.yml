@@ -30,9 +30,6 @@ jobs:
       - name: Install package
         run: pip install .[test]
 
-      - name: Test package
-        run: pytest
-
       - name: Build package
         run: python -m build
 

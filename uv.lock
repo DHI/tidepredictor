@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.12'",
@@ -2123,7 +2123,7 @@ wheels = [
 
 [[package]]
 name = "tidepredictor"
-version = "0.4.0"
+version = "0.4.1"
 source = { editable = "." }
 dependencies = [
     { name = "netcdf4" },
@@ -2168,7 +2168,7 @@ requires-dist = [
     { name = "netcdf4", specifier = ">=1.7.2" },
     { name = "numpy", specifier = ">=2.2.1" },
     { name = "polars", specifier = ">=1.17.1" },
-    { name = "pyfes", specifier = ">=2026.5.2,<2027" },
+    { name = "pyfes", specifier = ">=2026.5.2,<2026.10" },
     { name = "toml", specifier = ">=0.10.2" },
     { name = "typer", specifier = ">=0.15.1" },
     { name = "utide", specifier = "==0.4.0" },
